@@ -1,0 +1,9 @@
+# Self-hosting notes
+
+The supplied systemd service is a **localhost staging example**, not a copy of the live Oracle configuration. It blocks external IP traffic intentionally. Do not enable public routes until a dedicated egress firewall and TLS proxy have been reviewed and tested. Use a dedicated service account, private report directory, isolated virtual environment, one worker, and explicit CPU/memory limits. Do not run the service as root.
+
+Set PUBLIC_BASE_URL to your own HTTPS base URL (including any proxy prefix), REPORT_DIR to a private writable directory and FILE_DOWNLOAD_HOSTS to exact verified attachment hosts. The sample env file is illustrative; copy values into your own service environment, not into version control. A previously observed regional Azure attachment host was `oaisdmntprdenmarkeast.blob.core.windows.net`; it is not a comprehensive provider list.
+
+For staging, install dependencies and run the offline tests from the repository root. Adapt the unit paths and account to your own system. Once installed, confirm `/health` on loopback. For live use, configure an independent egress policy restricting the service account to DNS and approved outbound HTTPS, with private/local/metadata addresses blocked. Verify the firewall before replacing staging IP restrictions. Keep the upstream port private. Route only `/mcp`, `/reports/{token}` and optionally `/health` through your TLS proxy, with bounded request size and a response timeout above the 90-second worker deadline. Disable logging of signed report paths and download URLs. Validate configuration before reload. Test with synthetic data and verify valid and expired links, host rejection, rate limits and service continuity.
+
+The public repository deliberately omits production firewall rules, SSH details, and live configuration. No deployment is performed by these instructions.

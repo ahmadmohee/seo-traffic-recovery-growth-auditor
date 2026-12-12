@@ -1,5 +1,7 @@
 # SEO Traffic Drop Analysis, Recovery & Growth Auditor
 
+<img src="assets/logo.png" width="120" alt="SEO Traffic & Recovery Auditor logo">
+
 **Turn one Google Search Console export into an actionable SEO recovery and growth strategy.**
 
 Developed by **Ahmad Mohee** · Version 1.0.4 · Python / MCP
@@ -32,9 +34,33 @@ No paid SEO API, Google credentials or website administration access is needed.
 
 The Flight Arabia walkthrough demonstrates a six-month comparison. It is a demonstration of workflow, not a promise of similar results.
 
-## Source publication status
+## Run locally without ChatGPT
 
-The v1.0.4 source package is prepared; its import into this repository is pending. The hosted MCP demonstration endpoint is `https://gpt.dbc21.com/traffic-seo/mcp`. Hosted availability and directory approval are separate from this source snapshot.
+Python 3.11+; Python 3.12 used in the Oracle deployment.
+
+```bash
+python -m venv .venv
+# Linux/macOS:
+source .venv/bin/activate
+# Windows PowerShell instead: .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests -v
+python cli.py sample_gsc_comparison.zip -o demo_audit.xlsx
+```
+
+Example output from the bundled synthetic dataset: 810 previous clicks, 410 current clicks, 400 lost clicks (49.38%), eight actions and nine growth opportunities. The CLI does not fetch Google update history. See [sample workbook](examples/sample_audit.xlsx) and [sample data](examples/samples/).
+
+Optional GA4: export a landing-page CSV with Sessions, Key events and Total revenue where available; use the current GSC date range and Google / organic session-source/medium filter. Confirm the exact site origin, dates, currency and filter. Match is exact path plus query string, not search-query attribution.
+
+```bash
+python cli.py sample_gsc_comparison.zip --ga4 examples/samples/ga4.csv --origin https://example.com --confirm-ga4-aligned -o demo_ga4.xlsx
+```
+
+## MCP server
+
+The server uses stateless Streamable HTTP, exposes `audit_seo_traffic`, and returns a temporary report URL. The hosted demonstration endpoint is `https://gpt.dbc21.com/traffic-seo/mcp`. Hosted availability and directory approval are separate from this source snapshot.
+
+For a self-hosted instance, see [deployment notes](deploy/README.md). The included systemd unit is deliberately network-restricted for staging. Do not expose an unrestricted service or copy production credentials into this repository.
 
 ## Architecture
 
@@ -49,9 +75,21 @@ flowchart LR
     G --> H[Expiring report URL]
 ```
 
+| Module | Responsibility |
+| --- | --- |
+| `audit.py` | Parsing, comparisons, opportunities and actions |
+| `report.py` | Excel formatting and report generation |
+| `network.py` | Exact-host HTTPS downloads and Google status feed |
+| `server.py` | MCP tool, report storage and download routes |
+| `worker_runner.py` | Disposable subprocess and execution deadline |
+| `rate_guard.py` | Global token-bucket request controls |
+| `cli.py` | Offline audit workflow |
+
 ## Security and limitations
 
-GSC exports can omit anonymized/truncated rows, and dimensions overlap. Do not sum losses across dimensions or infer query-to-page relationships. The tool does not crawl websites, verify indexing, establish algorithm-update causation or guarantee rankings. Peer CTR and striking-distance results are scenarios, not forecasts. Optional GA4 alignment is user-confirmed.
+Inputs are untrusted; original uploads are processed in memory. Exact approved download hosts, public IPv4 validation and TLS hostname verification restrict outbound downloads. Redirects are rejected. One audit slot, a 90-second worker deadline, bounded input and report storage, rate limits and formula-injection mitigation are implemented. Report URLs are bearer capabilities, not account-bound access. See [SECURITY.md](SECURITY.md).
+
+GSC exports can omit anonymized/truncated rows, and dimensions overlap. Do not sum losses across dimensions or infer query-to-page relationships. The tool does not crawl websites, verify indexing, establish algorithm-update causation or guarantee rankings. Peer CTR and striking-distance results are scenarios, not forecasts. Optional GA4 alignment is user-confirmed. Synthetic fixtures are not real customer data.
 
 ## Project links
 
